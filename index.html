@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MawdBot — $MAWD Tokenized Agent | Cypherpunk Terminal</title>
+  <meta name="description" content="MawdBot is an autonomous Solana trading agent tokenized with $MAWD on pump.fun. Buyback-and-burn, holder-gated access, revenue sharing.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --neon-green: #00ff41;
+      --neon-cyan: #00f0ff;
+      --neon-magenta: #ff00e5;
+      --neon-orange: #ff6a00;
+      --neon-red: #ff003c;
+      --bg-deep: #0a0a0f;
+      --bg-card: rgba(10, 15, 20, 0.85);
+      --border-glow: rgba(0, 255, 65, 0.2);
+      --text-dim: #4a5568;
+      --text-mid: #8892a4;
+      --text-bright: #c9d1d9;
+      --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+      --font-display: 'Orbitron', sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg-deep);
+      color: var(--text-bright);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    /* === MATRIX RAIN CANVAS === */
+    #matrix-canvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 0;
+      opacity: 0.07;
+      pointer-events: none;
+    }
+
+    /* === SCANLINE OVERLAY === */
+    body::after {
+      content: '';
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 9999;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0, 255, 65, 0.015) 2px,
+        rgba(0, 255, 65, 0.015) 4px
+      );
+    }
+
+    /* === GLOBAL GLOW KEYFRAMES === */
+    @keyframes pulse-glow {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+    @keyframes flicker {
+      0%, 97%, 100% { opacity: 1; }
+      98% { opacity: 0.7; }
+      99% { opacity: 0.9; }
+    }
+    @keyframes slide-up {
+      from { opacity: 0; transform: translateY(40px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes typing {
+      from { width: 0; }
+      to { width: 100%; }
+    }
+    @keyframes blink-caret {
+      0%, 100% { border-color: var(--neon-green); }
+      50% { border-color: transparent; }
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+    @keyframes border-flow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .reveal { opacity: 0; transform: translateY(30px); transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* === NAV === */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0;
+      z-index: 1000;
+      background: rgba(10, 10, 15, 0.9);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border-glow);
+      padding: 0 2rem;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .nav-logo {
+      font-family: var(--font-display);
+      font-size: 1.1rem;
+      font-weight: 900;
+      color: var(--neon-green);
+      text-shadow: 0 0 20px rgba(0, 255, 65, 0.5);
+      letter-spacing: 3px;
+      animation: flicker 4s infinite;
+    }
+    .nav-logo span { color: var(--neon-cyan); }
+    .nav-links { display: flex; gap: 1.5rem; list-style: none; }
+    .nav-links a {
+      color: var(--text-mid);
+      text-decoration: none;
+      font-size: 0.75rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      transition: color 0.3s, text-shadow 0.3s;
+    }
+    .nav-links a:hover {
+      color: var(--neon-green);
+      text-shadow: 0 0 10px rgba(0, 255, 65, 0.4);
+    }
+
+    /* === HERO === */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 6rem 2rem 4rem;
+      z-index: 1;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.4rem 1rem;
+      border: 1px solid var(--neon-green);
+      border-radius: 999px;
+      font-size: 0.7rem;
+      color: var(--neon-green);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 2rem;
+      animation: pulse-glow 2s infinite;
+    }
+    .hero-badge::before { content: '🦞'; font-size: 0.9rem; }
+    .hero h1 {
+      font-family: var(--font-display);
+      font-size: clamp(2.5rem, 7vw, 5rem);
+      font-weight: 900;
+      line-height: 1.1;
+      margin-bottom: 1rem;
+      background: linear-gradient(135deg, var(--neon-green), var(--neon-cyan), var(--neon-magenta));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      filter: drop-shadow(0 0 30px rgba(0, 255, 65, 0.3));
+    }
+    .hero-sub {
+      font-size: 1rem;
+      color: var(--text-mid);
+      max-width: 600px;
+      margin-bottom: 2.5rem;
+    }
+    .hero-sub strong { color: var(--neon-cyan); }
+    .hero-buttons {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.5rem;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 500;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .btn-primary {
+      background: var(--neon-green);
+      color: #000;
+      border: none;
+      box-shadow: 0 0 20px rgba(0, 255, 65, 0.3);
+    }
+    .btn-primary:hover {
+      box-shadow: 0 0 40px rgba(0, 255, 65, 0.6);
+      transform: translateY(-2px);
+    }
+    .btn-outline {
+      background: transparent;
+      color: var(--neon-cyan);
+      border: 1px solid var(--neon-cyan);
+    }
+    .btn-outline:hover {
+      background: rgba(0, 240, 255, 0.1);
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.3);
+      transform: translateY(-2px);
+    }
+
+    /* === CONTRACT TICKER === */
+    .contract-bar {
+      margin-top: 3rem;
+      padding: 0.6rem 1.2rem;
+      background: rgba(0, 255, 65, 0.05);
+      border: 1px solid rgba(0, 255, 65, 0.15);
+      border-radius: 8px;
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: all 0.3s;
+      max-width: 90vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .contract-bar:hover {
+      border-color: var(--neon-green);
+      color: var(--neon-green);
+    }
+    .contract-bar code {
+      color: var(--neon-green);
+      font-weight: 700;
+      margin-left: 0.3rem;
+    }
+
+    /* === STATS ROW === */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      max-width: 900px;
+      margin: 3rem auto 0;
+      padding: 0 1rem;
+    }
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-glow);
+      border-radius: 10px;
+      padding: 1.2rem;
+      text-align: center;
+      transition: all 0.3s;
+    }
+    .stat-card:hover {
+      border-color: var(--neon-green);
+      box-shadow: 0 0 25px rgba(0, 255, 65, 0.1);
+      transform: translateY(-3px);
+    }
+    .stat-value {
+      font-family: var(--font-display);
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--neon-green);
+      text-shadow: 0 0 15px rgba(0, 255, 65, 0.4);
+    }
+    .stat-label {
+      font-size: 0.65rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-top: 0.3rem;
+    }
+
+    /* === SECTIONS === */
+    section {
+      position: relative;
+      z-index: 1;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 5rem 2rem;
+    }
+    .section-label {
+      display: inline-block;
+      font-size: 0.65rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--neon-cyan);
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      margin-bottom: 1rem;
+    }
+    .section-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.5rem, 4vw, 2.2rem);
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 1rem;
+    }
+    .section-desc {
+      color: var(--text-mid);
+      max-width: 700px;
+      margin-bottom: 2.5rem;
+      font-size: 0.9rem;
+    }
+
+    /* === ARCHITECTURE DIAGRAM === */
+    .arch-diagram {
+      background: var(--bg-card);
+      border: 1px solid var(--border-glow);
+      border-radius: 12px;
+      padding: 2rem;
+      overflow-x: auto;
+    }
+    .arch-diagram pre {
+      color: var(--neon-green);
+      font-size: 0.72rem;
+      line-height: 1.5;
+      white-space: pre;
+      text-shadow: 0 0 8px rgba(0, 255, 65, 0.3);
+    }
+
+    /* === MODULE GRID === */
+    .module-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.2rem;
+    }
+    .module-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-glow);
+      border-radius: 12px;
+      padding: 1.5rem;
+      transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      position: relative;
+      overflow: hidden;
+    }
+    .module-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 3px;
+      background: linear-gradient(90deg, var(--neon-green), var(--neon-cyan));
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .module-card:hover::before { opacity: 1; }
+    .module-card:hover {
+      border-color: var(--neon-green);
+      box-shadow: 0 0 30px rgba(0, 255, 65, 0.08);
+      transform: translateY(-4px);
+    }
+    .module-icon {
+      font-size: 1.5rem;
+      margin-bottom: 0.75rem;
+    }
+    .module-name {
+      font-family: var(--font-display);
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--neon-green);
+      margin-bottom: 0.5rem;
+      letter-spacing: 1px;
+    }
+    .module-desc {
+      color: var(--text-mid);
+      font-size: 0.78rem;
+      line-height: 1.6;
+    }
+    .module-files {
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid rgba(0, 255, 65, 0.1);
+      font-size: 0.68rem;
+      color: var(--text-dim);
+    }
+    .module-files code {
+      color: var(--neon-cyan);
+      font-size: 0.68rem;
+    }
+
+    /* === TIERS TABLE === */
+    .tier-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border-glow);
+      border-radius: 12px;
+      background: var(--bg-card);
+    }
+    .tier-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+    }
+    .tier-table th {
+      background: rgba(0, 255, 65, 0.05);
+      color: var(--neon-green);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      font-size: 0.65rem;
+      padding: 1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border-glow);
+    }
+    .tier-table td {
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid rgba(0, 255, 65, 0.05);
+      color: var(--text-mid);
+    }
+    .tier-table tr:hover td {
+      background: rgba(0, 255, 65, 0.03);
+      color: var(--text-bright);
+    }
+    .tier-name {
+      color: var(--neon-cyan);
+      font-weight: 700;
+    }
+
+    /* === TOKENOMICS PIE === */
+    .tokenomics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+    .token-slice {
+      background: var(--bg-card);
+      border: 1px solid var(--border-glow);
+      border-radius: 12px;
+      padding: 1.5rem;
+      text-align: center;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+    .token-slice:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 0 25px rgba(0, 255, 65, 0.1);
+    }
+    .token-pct {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 900;
+      margin-bottom: 0.3rem;
+    }
+    .token-pct.green { color: var(--neon-green); }
+    .token-pct.cyan { color: var(--neon-cyan); }
+    .token-pct.magenta { color: var(--neon-magenta); }
+    .token-pct.orange { color: var(--neon-orange); }
+    .token-purpose {
+      font-size: 0.7rem;
+      color: var(--text-mid);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+    }
+    .token-bar {
+      height: 3px;
+      border-radius: 2px;
+      margin-top: 1rem;
+    }
+    .token-bar.green { background: var(--neon-green); width: 40%; margin-inline: auto; }
+    .token-bar.cyan { background: var(--neon-cyan); width: 35%; margin-inline: auto; }
+    .token-bar.magenta { background: var(--neon-magenta); width: 15%; margin-inline: auto; }
+    .token-bar.orange { background: var(--neon-orange); width: 10%; margin-inline: auto; }
+
+    /* === SKILL DOCS TERMINAL === */
+    .terminal {
+      background: #0d1117;
+      border: 1px solid var(--border-glow);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .terminal-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1rem;
+      background: rgba(0, 255, 65, 0.05);
+      border-bottom: 1px solid var(--border-glow);
+    }
+    .terminal-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+    }
+    .terminal-dot.red { background: #ff5f57; }
+    .terminal-dot.yellow { background: #febc2e; }
+    .terminal-dot.green { background: #28c840; }
+    .terminal-title {
+      flex: 1;
+      text-align: center;
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      letter-spacing: 1px;
+    }
+    .terminal-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border-glow);
+      overflow-x: auto;
+    }
+    .terminal-tab {
+      padding: 0.6rem 1.2rem;
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      cursor: pointer;
+      border: none;
+      background: none;
+      font-family: var(--font-mono);
+      letter-spacing: 1px;
+      transition: all 0.2s;
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+    }
+    .terminal-tab:hover { color: var(--text-mid); }
+    .terminal-tab.active {
+      color: var(--neon-green);
+      border-bottom-color: var(--neon-green);
+      background: rgba(0, 255, 65, 0.03);
+    }
+    .terminal-body {
+      padding: 1.5rem;
+      max-height: 500px;
+      overflow-y: auto;
+      font-size: 0.75rem;
+      line-height: 1.7;
+    }
+    .terminal-body::-webkit-scrollbar { width: 6px; }
+    .terminal-body::-webkit-scrollbar-track { background: transparent; }
+    .terminal-body::-webkit-scrollbar-thumb { background: rgba(0, 255, 65, 0.2); border-radius: 3px; }
+    .terminal-body pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .terminal-body .comment { color: var(--text-dim); }
+    .terminal-body .keyword { color: var(--neon-magenta); }
+    .terminal-body .string { color: var(--neon-green); }
+    .terminal-body .type { color: var(--neon-cyan); }
+    .terminal-body .number { color: var(--neon-orange); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* === EXAMPLE PROMPT === */
+    .prompt-box {
+      background: var(--bg-card);
+      border: 1px solid rgba(0, 240, 255, 0.2);
+      border-radius: 12px;
+      padding: 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .prompt-box::before {
+      content: '>';
+      position: absolute;
+      top: 2rem; left: 2rem;
+      font-size: 1.2rem;
+      color: var(--neon-cyan);
+      animation: pulse-glow 1.5s infinite;
+    }
+    .prompt-text {
+      margin-left: 1.5rem;
+      color: var(--text-bright);
+      font-size: 0.85rem;
+      line-height: 1.8;
+    }
+
+    /* === FOOTER === */
+    footer {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 3rem 2rem;
+      border-top: 1px solid var(--border-glow);
+      font-size: 0.7rem;
+      color: var(--text-dim);
+    }
+    footer a {
+      color: var(--neon-green);
+      text-decoration: none;
+    }
+    footer a:hover { text-decoration: underline; }
+
+    /* === RESPONSIVE === */
+    @media (max-width: 768px) {
+      .nav-links { display: none; }
+      .module-grid { grid-template-columns: 1fr; }
+      .tokenomics-grid { grid-template-columns: repeat(2, 1fr); }
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="matrix-canvas"></canvas>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">MAWD<span>BOT</span></div>
+  <ul class="nav-links">
+    <li><a href="#architecture">Architecture</a></li>
+    <li><a href="#modules">Modules</a></li>
+    <li><a href="#tiers">Tiers</a></li>
+    <li><a href="#tokenomics">Tokenomics</a></li>
+    <li><a href="#docs">Docs</a></li>
+    <li><a href="https://pump.fun/coin/5Bphs5Q6nbq1FRQ7sk3MUYNE8JHzoSKVyeZWYM94pump" target="_blank">Pump.fun ↗</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-badge">Tokenized Agent on Pump.fun</div>
+  <h1>MAWDBOT</h1>
+  <p class="hero-sub">
+    Autonomous Solana trading agent tokenized with <strong>$MAWD</strong>. 
+    OODA-loop execution. Buyback-and-burn. Holder-gated access. Revenue sharing. 
+    Built on pump.fun.
+  </p>
+  <div class="hero-buttons">
+    <a href="https://pump.fun/coin/5Bphs5Q6nbq1FRQ7sk3MUYNE8JHzoSKVyeZWYM94pump" target="_blank" class="btn btn-primary">View on Pump.fun</a>
+    <a href="#docs" class="btn btn-outline">Read the Skill →</a>
+    <a href="https://mawdbot.com" target="_blank" class="btn btn-outline">mawdbot.com ↗</a>
+  </div>
+  <div class="contract-bar" onclick="navigator.clipboard.writeText('5Bphs5Q6nbq1FRQ7sk3MUYNE8JHzoSKVyeZWYM94pump').then(()=>this.querySelector('.copy-hint').textContent='✓ Copied!')">
+    Contract: <code>5Bphs5Q6nbq1FRQ7sk3MUYNE8JHzoSKVyeZWYM94pump</code> <span class="copy-hint" style="margin-left:0.5rem;color:var(--text-dim);font-size:0.65rem;">click to copy</span>
+  </div>
+
+  <div class="stats-row reveal">
+    <div class="stat-card">
+      <div class="stat-value">OODA</div>
+      <div class="stat-label">Loop Architecture</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">7</div>
+      <div class="stat-label">Core Modules</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">5</div>
+      <div class="stat-label">Access Tiers</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">40%</div>
+      <div class="stat-label">Buyback & Burn</div>
+    </div>
+  </div>
+</section>
+
+<!-- ARCHITECTURE -->
+<section id="architecture">
+  <div class="reveal">
+    <span class="section-label">System Design</span>
+    <h2 class="section-title">Architecture</h2>
+    <p class="section-desc">Four-agent OODA loop with ClawVault memory, token economics layer, and pump.fun payment integration.</p>
+  </div>
+  <div class="arch-diagram reveal">
+    <pre>
+┌────────────────────────────────────────────────────────────────────┐
+│                    MAWD TOKENIZED AGENT SYSTEM                     │
+├────────────────────────────────────────────────────────────────────┤
+│                                                                    │
+│  ┌──────────┐   ┌──────────┐   ┌──────────┐   ┌──────────────┐  │
+│  │ SENTINEL │──▶│STRATEGIST│──▶│ EXECUTOR │──▶│  ACCOUNTANT  │  │
+│  │ (Observe)│   │ (Orient) │   │  (Act)   │   │ (Distribute) │  │
+│  └──────────┘   └──────────┘   └──────────┘   └──────────────┘  │
+│       │              │              │                │             │
+│       ▼              ▼              ▼                ▼             │
+│  ┌──────────────────────────────────────────────────────────────┐ │
+│  │              CLAWVAULT MEMORY (Supabase)                     │ │
+│  │  Episodes │ Strategies │ Positions │ Revenue │ Holders       │ │
+│  └──────────────────────────────────────────────────────────────┘ │
+│       │              │              │                │             │
+│       ▼              ▼              ▼                ▼             │
+│  ┌──────────────────────────────────────────────────────────────┐ │
+│  │              TOKEN ECONOMICS LAYER                           │ │
+│  │  Gating │ Staking │ Buyback/Burn │ Revenue Share             │ │
+│  └──────────────────────────────────────────────────────────────┘ │
+│       │                                                           │
+│       ▼                                                           │
+│  ┌──────────────────────────────────────────────────────────────┐ │
+│  │     PUMP.FUN AGENT PAYMENTS (@pump-fun/agent-payments-sdk)  │ │
+│  │  Invoices │ Wallet Signing │ On-chain Verification           │ │
+│  └──────────────────────────────────────────────────────────────┘ │
+│                                                                    │
+└────────────────────────────────────────────────────────────────────┘</pre>
+  </div>
+</section>
+
+<!-- MODULES -->
+<section id="modules">
+  <div class="reveal">
+    <span class="section-label">Core System</span>
+    <h2 class="section-title">Modules</h2>
+    <p class="section-desc">Seven production modules — complete TypeScript, no placeholders.</p>
+  </div>
+  <div class="module-grid">
+    <div class="module-card reveal">
+      <div class="module-icon">📡</div>
+      <div class="module-name">Sentinel</div>
+      <div class="module-desc">Data ingestion via Birdeye/Jupiter WebSockets, X API sentiment, Helius webhooks, and whale tracking. Unified event bus with deduplication.</div>
+      <div class="module-files"><code>price-feed.ts</code> · <code>sentiment-feed.ts</code> · <code>chain-watcher.ts</code> · <code>whale-tracker.ts</code></div>
+    </div>
+    <div class="module-card reveal">
+      <div class="module-icon">🧠</div>
+      <div class="module-name">Strategist</div>
+      <div class="module-desc">RSI/EMA crossover engine, NLP sentiment scoring, multi-signal confluence detection. Trades only when ≥2 signals align.</div>
+      <div class="module-files"><code>rsi-ema-engine.ts</code> · <code>sentiment-scorer.ts</code> · <code>confluence-engine.ts</code> · <code>risk-gate.ts</code></div>
+    </div>
+    <div class="module-card reveal">
+      <div class="module-icon">⚡</div>
+      <div class="module-name">Executor</div>
+      <div class="module-desc">Jupiter v6 swaps, Jito MEV-protected bundles, dynamic priority fees via Helius, trailing stop-loss, circuit breakers.</div>
+      <div class="module-files"><code>swap-engine.ts</code> · <code>jito-bundler.ts</code> · <code>position-manager.ts</code> · <code>slippage-guard.ts</code></div>
+    </div>
+    <div class="module-card reveal">
+      <div class="module-icon">💰</div>
+      <div class="module-name">Accountant</div>
+      <div class="module-desc">PnL aggregation, automated MAWD buyback, token burning with on-chain memo, pro-rata revenue distribution to stakers.</div>
+      <div class="module-files"><code>revenue-tracker.ts</code> · <code>buyback-engine.ts</code> · <code>burn-engine.ts</code> · <code>distribution.ts</code></div>
+    </div>
+    <div class="module-card reveal">
+      <div class="module-icon">🔐</div>
+      <div class="module-name">Gatekeeper</div>
+      <div class="module-desc">5-tier holder verification — on-chain MAWD balance check, staking registry, NFT ownership, JWT-based API middleware.</div>
+      <div class="module-files"><code>holder-verifier.ts</code> · <code>tier-engine.ts</code> · <code>api-middleware.ts</code> · <code>nft-verifier.ts</code></div>
+    </div>
+    <div class="module-card reveal">
+      <div class="module-icon">🗄️</div>
+      <div class="module-name">ClawVault</div>
+      <div class="module-desc">Supabase persistence — epistemological memory, state checkpointing (60s), crash recovery (<5s), full revenue audit trail.</div>
+      <div class="module-files"><code>episode-store.ts</code> · <code>strategy-memory.ts</code> · <code>holder-registry.ts</code> · <code>state-machine.ts</code></div>
+    </div>
+    <div class="module-card reveal">
+      <div class="module-icon">🦞</div>
+      <div class="module-name">Pump.fun Payments</div>
+      <div class="module-desc">Invoice-based Solana payments via @pump-fun/agent-payments-sdk. Build TX server-side, user signs client-side, verify on-chain.</div>
+      <div class="module-files"><code>PumpAgent</code> · <code>buildAcceptPaymentInstructions</code> · <code>validateInvoicePayment</code></div>
+    </div>
+  </div>
+</section>
+
+<!-- TIERS -->
+<section id="tiers">
+  <div class="reveal">
+    <span class="section-label">Access Control</span>
+    <h2 class="section-title">Holder Tiers</h2>
+    <p class="section-desc">Token-gated access verified on-chain. Balance + staking + NFT ownership → JWT with tier claim.</p>
+  </div>
+  <div class="tier-table-wrap reveal">
+    <table class="tier-table">
+      <thead>
+        <tr>
+          <th>Tier</th>
+          <th>Requirement</th>
+          <th>Access</th>
+          <th>Rate Limit</th>
+          <th>WS Connections</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="tier-name">Observer</span></td>
+          <td>0 MAWD</td>
+          <td>Public dashboard, delayed data</td>
+          <td>10/min</td>
+          <td>1</td>
+        </tr>
+        <tr>
+          <td><span class="tier-name">Holder</span></td>
+          <td>10K MAWD</td>
+          <td>Real-time signals, trade history</td>
+          <td>60/min</td>
+          <td>3</td>
+        </tr>
+        <tr>
+          <td><span class="tier-name">Staker</span></td>
+          <td>50K MAWD staked</td>
+          <td>Revenue share, priority execution</td>
+          <td>120/min</td>
+          <td>5</td>
+        </tr>
+        <tr>
+          <td><span class="tier-name">Lobster</span></td>
+          <td>100K MAWD + NFT</td>
+          <td>Full agent control, custom strategies</td>
+          <td>300/min</td>
+          <td>10</td>
+        </tr>
+        <tr>
+          <td><span class="tier-name">ClawdGut</span></td>
+          <td>Multisig signer</td>
+          <td>Governance, parameter changes</td>
+          <td>1000/min</td>
+          <td>50</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- TOKENOMICS -->
+<section id="tokenomics">
+  <div class="reveal">
+    <span class="section-label">Economics</span>
+    <h2 class="section-title">Revenue Distribution</h2>
+    <p class="section-desc">Agent profits are automatically split. Buybacks use Jupiter for best route, Jito for MEV protection. Burns include on-chain memo for transparency.</p>
+  </div>
+  <div class="tokenomics-grid reveal">
+    <div class="token-slice">
+      <div class="token-pct green">40%</div>
+      <div class="token-purpose">Buyback & Burn</div>
+      <div class="token-bar green"></div>
+    </div>
+    <div class="token-slice">
+      <div class="token-pct cyan">35%</div>
+      <div class="token-purpose">Staker Revenue</div>
+      <div class="token-bar cyan"></div>
+    </div>
+    <div class="token-slice">
+      <div class="token-pct magenta">15%</div>
+      <div class="token-purpose">Treasury</div>
+      <div class="token-bar magenta"></div>
+    </div>
+    <div class="token-slice">
+      <div class="token-pct orange">10%</div>
+      <div class="token-purpose">Dev Fund</div>
+      <div class="token-bar orange"></div>
+    </div>
+  </div>
+</section>
+
+<!-- DOCS -->
+<section id="docs">
+  <div class="reveal">
+    <span class="section-label">Reference</span>
+    <h2 class="section-title">Skill Documentation</h2>
+    <p class="section-desc">Complete technical specs — event schemas, tokenomics formulas, gating flow, and database schema.</p>
+  </div>
+  <div class="terminal reveal">
+    <div class="terminal-header">
+      <div class="terminal-dot red"></div>
+      <div class="terminal-dot yellow"></div>
+      <div class="terminal-dot green"></div>
+      <div class="terminal-title">mawd-skill-docs — zsh</div>
+    </div>
+    <div class="terminal-tabs">
+      <button class="terminal-tab active" data-tab="sentinel">sentinel-spec</button>
+      <button class="terminal-tab" data-tab="tokenomics">tokenomics-spec</button>
+      <button class="terminal-tab" data-tab="gating">gating-spec</button>
+      <button class="terminal-tab" data-tab="schema">supabase-schema</button>
+      <button class="terminal-tab" data-tab="payments">pump.fun SDK</button>
+    </div>
+    <div class="terminal-body">
+      <div id="tab-sentinel" class="tab-content active"><pre id="sentinel-content">Loading...</pre></div>
+      <div id="tab-tokenomics" class="tab-content"><pre id="tokenomics-content">Loading...</pre></div>
+      <div id="tab-gating" class="tab-content"><pre id="gating-content">Loading...</pre></div>
+      <div id="tab-schema" class="tab-content"><pre id="schema-content">Loading...</pre></div>
+      <div id="tab-payments" class="tab-content"><pre id="payments-content">Loading...</pre></div>
+    </div>
+  </div>
+</section>
+
+<!-- EXAMPLE PROMPT -->
+<section id="example">
+  <div class="reveal">
+    <span class="section-label">Try It</span>
+    <h2 class="section-title">Example Prompt</h2>
+    <p class="section-desc">Copy this prompt into any AI coding assistant with this skill loaded:</p>
+  </div>
+  <div class="prompt-box reveal">
+    <div class="prompt-text">
+      Build a Next.js random number generator app that gates access behind a Solana payment. Users connect their wallet and pay a small fee (e.g. 0.1 SOL), and once the payment is verified on the backend they can generate a random number between 0 and 1000. Use the skill at <code style="color:var(--neon-cyan)">https://raw.githubusercontent.com/pump-fun/pump-fun-skills/refs/heads/main/tokenized-agents/SKILL.md</code> to build the payment transaction, handle wallet signing, and verify the invoice server-side before granting access.
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p style="margin-bottom:0.75rem;">
+    <a href="https://pump.fun/coin/5Bphs5Q6nbq1FRQ7sk3MUYNE8JHzoSKVyeZWYM94pump" target="_blank">Pump.fun</a> ·
+    <a href="https://mawdbot.com" target="_blank">mawdbot.com</a> ·
+    <a href="https://terminal.mawdbot.com" target="_blank">Terminal</a> ·
+    <a href="https://lobster.mawdbot.com" target="_blank">Lobster</a>
+  </p>
+  <p>$MAWD · <code style="color:var(--neon-green);font-size:0.65rem;">5Bphs5Q6nbq1FRQ7sk3MUYNE8JHzoSKVyeZWYM94pump</code></p>
+  <p style="margin-top:0.5rem;">Built by 8BIT Labs · Powered by $MAWD on Solana</p>
+</footer>
+
+<script>
+// === MATRIX RAIN ===
+(function() {
+  const canvas = document.getElementById('matrix-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const chars = 'MAWD01$ψΩ░▒▓█LOBSTER'.split('');
+  const fontSize = 14;
+  const columns = Math.floor(canvas.width / fontSize);
+  const drops = Array(columns).fill(1);
+  function draw() {
+    ctx.fillStyle = 'rgba(10, 10, 15, 0.05)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#00ff41';
+    ctx.font = fontSize + 'px JetBrains Mono';
+    for (let i = 0; i < drops.length; i++) {
+      const text = chars[Math.floor(Math.random() * chars.length)];
+      ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+      if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+      drops[i]++;
+    }
+  }
+  setInterval(draw, 50);
+  window.addEventListener('resize', () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; });
+})();
+
+// === SCROLL REVEAL ===
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// === TERMINAL TABS ===
+document.querySelectorAll('.terminal-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.terminal-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+  });
+});
+
+// === LOAD DOCS INLINE ===
+const docs = {
+  sentinel: `# Sentinel Spec — Event Schemas & Feed Configuration
+
+## Event Type Hierarchy
+
+  interface SentinelEvent {
+    id: string;               // UUID v4
+    source: FeedSource;       // Which feed produced this
+    timestamp: number;        // Unix ms
+    correlationId: string;    // For tracing across modules
+  }
+
+  type FeedSource =
+    | 'birdeye' | 'jupiter' | 'helius'
+    | 'twitter' | 'newsapi' | 'whale-alert';
+
+## Price Feed Events
+
+  interface PriceUpdateEvent extends SentinelEvent {
+    type: 'PRICE_UPDATE';
+    data: {
+      mint: string;
+      symbol: string;          // "MAWD"
+      priceUsd: number;
+      priceSol: number;
+      volume24h: number;
+      priceChange24h: number;  // Percentage
+      liquidity: number;       // USD
+    };
+  }
+
+  interface PriceAlertEvent extends SentinelEvent {
+    type: 'PRICE_ALERT';
+    data: {
+      alertType: 'PUMP' | 'DUMP' | 'BREAKOUT' | 'BREAKDOWN';
+      magnitude: number;       // % change
+      volumeSpike: boolean;    // Volume > 2x average
+    };
+  }
+
+## Birdeye WebSocket Config
+
+  url: 'wss://public-api.birdeye.so/socket'
+  heartbeatIntervalMs: 15000
+  reconnectDelayMs: 3000
+  maxReconnectAttempts: 10
+
+## Heartbeat Timeouts
+
+  birdeye:     30s
+  jupiter:     60s
+  helius:      30s
+  twitter:     120s
+  newsapi:     600s
+  whale-alert: 600s
+
+## Reconnection State Machine
+
+  CONNECTED → (error) → RECONNECTING → (success) → CONNECTED
+                       → (max attempts) → DEAD → (manual) → RECONNECTING`,
+
+  tokenomics: `# Tokenomics Spec — Revenue, Distribution & Burn
+
+## Revenue Split (Default)
+
+  40% → Buyback & Burn
+  35% → Staker Revenue Pool
+  15% → Treasury
+  10% → Dev Fund (8BIT Labs)
+
+  Sum must equal 100. Configurable via .env.
+
+## Distribution Triggers
+
+  1. distributableSol >= MIN_BUYBACK_THRESHOLD_SOL
+  2. Manual trigger by ClawdGut tier (multisig)
+  3. Scheduled (every 24h if balance > 0)
+
+## Staker Distribution Formula
+
+  payout = (stakerBalance / totalStaked) * stakerPool
+
+  Minimum payout: 0.001 SOL (below → carry forward)
+  Batched: up to 5 transfers per TX via Jito bundle
+
+## Lock Multipliers
+
+  FLEX:  1.0x  (no lock, withdraw anytime)
+  30D:   1.25x
+  90D:   1.5x
+  180D:  2.0x
+
+  effectiveStake = stakedAmount * multiplier
+
+## Buyback Guards
+
+  Max price impact: 5%
+  Min liquidity: 2x buyback amount
+  Max recent pump: 10% in last hour
+  DCA: split large buybacks into chunks
+
+## Burn Memo Format
+
+  MAWD-BURN|v1|{count}|{amountUi}|{trigger}|{distId}
+
+  Example: MAWD-BURN|v1|42|25000.5|SCHEDULED|dist-2025-01-15-001`,
+
+  gating: `# Gating Spec — Tier Verification & Access Control
+
+## Tier System
+
+  OBSERVER   | 0 MAWD          | Public dashboard, delayed data
+  HOLDER     | 10K+ MAWD       | Real-time signals, basic alerts
+  STAKER     | 50K+ staked     | Revenue share, priority signals
+  LOBSTER    | 100K+ + NFT     | Full agent control, custom strat
+  CLAWDGUT   | Multisig signer | Governance, parameter changes
+
+  Checked top-down — user gets HIGHEST qualifying tier.
+
+## Verification Flow
+
+  1. User connects wallet (Phantom/Solflare)
+  2. Sign message: "MAWD Agent Auth: {nonce}"
+  3. Verify signature server-side
+  4. Check MAWD balance on-chain (NEVER cached for auth)
+  5. Check staking position (Supabase or PDA)
+  6. Check NFT ownership (Metaplex)
+  7. Check multisig membership (Squads V4)
+  8. Compute highest qualifying tier
+  9. Issue JWT with tier + permissions + expiry (1h)
+
+## Rate Limits by Tier
+
+  OBSERVER:  10/min,  1 WS conn
+  HOLDER:    60/min,  3 WS conns
+  STAKER:   120/min,  5 WS conns
+  LOBSTER:  300/min, 10 WS conns
+  CLAWDGUT: 1000/min, 50 WS conns`,
+
+  schema: `# Supabase Schema — ClawVault Database
+
+## Migration Files
+
+  001_create_episodes.sql
+  002_create_positions.sql
+  003_create_stakes.sql
+  004_create_revenue.sql
+  005_create_holders.sql
+  006_create_agent_state.sql
+  007_create_governance.sql
+
+## Core Tables
+
+  episodes       — Trading episode logging
+  positions      — Open position tracking (stop/TP)
+  stakes         — Staking positions (lock tiers, multipliers)
+  distributions  — Revenue distribution records
+  staker_payouts — Per-staker payout history
+  burns          — Token burn audit trail
+  holder_snapshots — Pre-distribution snapshots
+  agent_state    — Singleton state (crash recovery)
+  governance_actions — Multisig proposals
+
+## Key Features
+
+  • RLS enabled on all tables
+  • Service role has full access
+  • Burns & distributions are publicly readable
+  • Stakes/payouts scoped to wallet owner
+  • Realtime enabled for dashboard: episodes,
+    positions, agent_state, burns, distributions
+  • Auto-update triggers on updated_at columns`,
+
+  payments: `# Pump.fun Agent Payments SDK
+
+## Install
+
+  npm install @pump-fun/agent-payments-sdk@3.0.2
+  npm install @solana/web3.js@^1.98.0
+
+## Environment
+
+  AGENT_TOKEN_MINT_ADDRESS=5Bphs5Q6nbq1FRQ7sk3MUYNE8JHzoSKVyeZWYM94pump
+  CURRENCY_MINT=So11111111111111111111111111111111111111112
+  SOLANA_RPC_URL=https://rpc.solanatracker.io/public
+
+## End-to-End Flow
+
+  1. Generate unique memo + time window (server)
+  2. buildAcceptPaymentInstructions({...}) (server)
+  3. Build Transaction, serialize as base64 (server)
+  4. Deserialize, signTransaction (client wallet)
+  5. sendRawTransaction + confirmTransaction (client)
+  6. validateInvoicePayment({...}) (server — ALWAYS)
+  7. Deliver service if paid === true
+
+## Safety Rules
+
+  • NEVER sign on behalf of user
+  • ALWAYS verify server-side
+  • Unique memo per invoice
+  • endTime > startTime
+  • Use correct decimals: SOL=9, USDC=6
+
+## PDA Seeds (Invoice ID)
+
+  Program: AgenTMiC2hvxGebTsgmsD4HHBa8WEcqGFf87iwRRxLo7
+  Seeds: "invoice-id" | tokenMint | currencyMint
+         | amount(8B LE) | memo(8B LE)
+         | startTime(8B LE) | endTime(8B LE)
+
+  Same params → same PDA → prevents duplicate payments
+
+## Full SDK Docs
+
+  https://raw.githubusercontent.com/pump-fun/pump-fun-skills/
+  refs/heads/main/tokenized-agents/SKILL.md`
+};
+
+Object.entries(docs).forEach(([key, content]) => {
+  const el = document.getElementById(key + '-content');
+  if (el) el.textContent = content;
+});
+</script>
+</body>
+</html>
